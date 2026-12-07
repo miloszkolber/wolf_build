@@ -23,5 +23,5 @@
 ## 4. December stable release
 
 - [x] 4.1 Hold the last reviewed source and verify the resolver retains the full commit without querying the advancing branch.
-- [ ] 4.2 Verify recovered default-channel publication and any idle-only rollout.
+- [x] 4.2 Verify recovered default-channel publication and any idle-only rollout.
 - [ ] 4.3 Reconcile the new stable release with the local crypto, pairing and joydev contracts before lifting the source hold.
