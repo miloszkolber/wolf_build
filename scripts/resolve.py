@@ -16,14 +16,10 @@ import discovery
 MANIFEST_VERSION = 1
 WOLF_REPO = "games-on-whales/wolf"
 WOLF_REF = "stable"
-# `refs/heads/stable` now tracks upstream's monthly calendar releases. During
-# the 2026-10 migration it still pointed at v2024.07, which predates the build
-# metadata this lock reads, so discovery held the last reviewed source commit.
-# v2026.11 (db709cf, 2026-11-01) declares the same GStreamer, Rust and
-# compositor metadata and changes no startup, supervisor or session API
-# contract, so the hold is cleared. A future hold sets this to a full commit
-# again; openspec/maintenance-state.md records each reviewed identity.
-WOLF_SHA_PIN = ""
+# Hold v2026.11 while v2026.12's integrated security fixes and changed
+# device handoff are reconciled with the local hardening and joydev patches.
+# Base, packages and other compatible inputs still resolve independently.
+WOLF_SHA_PIN = "db709cfd3f0f49dfd7d00495940119309692b535"
 COMPOSITOR_REPO = "games-on-whales/gst-wayland-display"
 COMPOSITOR_PIN = "016b4fc"
 INTERPIPE_REPO = "games-on-whales/gst-interpipe"

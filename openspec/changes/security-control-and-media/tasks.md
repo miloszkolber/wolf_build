@@ -19,3 +19,9 @@
 - [x] 3.2 Add the changed patch, source hash and regression harness to runtime identity and build checks.
 - [x] 3.3 Run focused sandbox regressions, repository unit tests, documentation checks and strict schema validation.
 - [x] 3.4 Review and run the checked-image pipeline. Record publication, deployment and real-client acceptance separately.
+
+## 4. December stable release
+
+- [x] 4.1 Hold the last reviewed source and verify the resolver retains the full commit without querying the advancing branch.
+- [ ] 4.2 Verify recovered default-channel publication and any idle-only rollout.
+- [ ] 4.3 Reconcile the new stable release with the local crypto, pairing and joydev contracts before lifting the source hold.

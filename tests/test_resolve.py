@@ -119,8 +119,11 @@ class ResolverTests(unittest.TestCase):
             manifest(gstreamer_version="1.24.0")
 
     def test_wolf_source_tracks_the_release_channel(self):
-        self.assertEqual(resolve.WOLF_SHA_PIN, "")
-        with patch.object(resolve, "git_ls_remote", return_value={"refs/heads/stable": "e" * 40}):
+        with patch.object(resolve, "git_ls_remote", side_effect=AssertionError("the current hold must not query stable")):
+            self.assertEqual(resolve.discover_wolf_stable(), "db709cfd3f0f49dfd7d00495940119309692b535")
+        with patch.object(resolve, "WOLF_SHA_PIN", ""), patch.object(
+            resolve, "git_ls_remote", return_value={"refs/heads/stable": "e" * 40}
+        ):
             self.assertEqual(resolve.discover_wolf_stable(), "e" * 40)
         self.assertTrue(manifest(wolf_sha="e" * 40)["candidate_tag"].startswith("stable-" + "e" * 12 + "-"))
         with patch.object(resolve, "WOLF_SHA_PIN", "f" * 40):
