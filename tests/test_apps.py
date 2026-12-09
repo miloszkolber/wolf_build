@@ -33,6 +33,24 @@ class ApplicationInputsTests(unittest.TestCase):
             item = release(); item["assets"][0][field] = value
             with self.assertRaises(ValueError): apps.heroic_asset(item)
 
+    def test_only_exact_reviewed_prerelease_asset_is_allowed(self):
+        beta = release()
+        beta["tag_name"] = apps.HEROIC_PRERELEASE
+        beta["prerelease"] = True
+        name = f"Heroic-{apps.HEROIC_PRERELEASE[1:]}-linux-amd64.deb"
+        beta["assets"][0].update(
+            name=name,
+            browser_download_url=f"https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/{apps.HEROIC_PRERELEASE}/{name}",
+            digest=f"sha256:{apps.HEROIC_PRERELEASE_SHA256}",
+        )
+        self.assertEqual(apps.heroic_asset(beta, reviewed_prerelease=True)["version"], "3.0.0-beta.2")
+        for change in ({"tag_name": "v3.0.0-beta.3"}, {"draft": True}, {"prerelease": False}):
+            with self.assertRaises(ValueError):
+                apps.heroic_asset(beta | change, reviewed_prerelease=True)
+        beta["assets"][0]["digest"] = "sha256:" + "b" * 64
+        with self.assertRaisesRegex(ValueError, "differs from"):
+            apps.heroic_asset(beta, reviewed_prerelease=True)
+
     def test_base_release_recipe_and_package_change_identity(self):
         original = {"base": "a", "heroic": "2.22.4", "recipe": "a", "packages": "1.0"}
         self.assertEqual(apps.identity(original), apps.identity(dict(reversed(list(original.items())))))
