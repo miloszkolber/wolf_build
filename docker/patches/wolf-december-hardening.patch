@@ -1,0 +1,172 @@
+diff --git a/src/moonlight-protocol/crypto/crypto/crypto.hpp b/src/moonlight-protocol/crypto/crypto/crypto.hpp
+index 0069685..7b9e796 100644
+--- a/src/moonlight-protocol/crypto/crypto/crypto.hpp
++++ b/src/moonlight-protocol/crypto/crypto/crypto.hpp
+@@ -223,10 +223,8 @@ std::string get_cert_public_key(x509_ptr cert);
+ 
+ /**
+  * Checks that the paired_cert is a valid chain for untrusted_cert.
+- * allow_unknown_issuer also accepts an untrusted_cert whose issuer isn't paired_cert (old moonlight-embedded
+- * workaround): any such cert then passes, whatever its key, so it lets an unpaired client in.
+  * @return std::nullopt if the verification runs fine, else the error message
+  */
+ std::optional<std::string>
+-verification_error(x509_ptr paired_cert, x509_ptr untrusted_cert, bool allow_unknown_issuer = false);
++verification_error(x509_ptr paired_cert, x509_ptr untrusted_cert);
+ } // namespace x509
+\ No newline at end of file
+diff --git a/src/moonlight-protocol/crypto/src/x509.cpp b/src/moonlight-protocol/crypto/src/x509.cpp
+index b539ed2..5067ab8 100644
+--- a/src/moonlight-protocol/crypto/src/x509.cpp
++++ b/src/moonlight-protocol/crypto/src/x509.cpp
+@@ -223,29 +223,18 @@ static int openssl_verify_cb(int ok, X509_STORE_CTX *ctx) {
+   }
+ }
+ 
+-/**
+- * Also accepts a cert whose issuer isn't in the store: a workaround for moonlight-embedded on the raspberry pi.
+- * It accepts ANY such cert, whatever its key, as the paired one: never the default.
+- */
+-static int openssl_verify_unknown_issuer_cb(int ok, X509_STORE_CTX *ctx) {
+-  if (X509_STORE_CTX_get_error(ctx) == X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY) {
+-    return 1;
+-  }
+-  return openssl_verify_cb(ok, ctx);
+-}
+-
+ /**
+  * @brief: adapted from Sunshine
+  */
+ std::optional<std::string>
+-verification_error(x509_ptr paired_cert, x509_ptr untrusted_cert, bool allow_unknown_issuer) {
++verification_error(x509_ptr paired_cert, x509_ptr untrusted_cert) {
+   auto x509_store{X509_STORE_new()};
+   X509_STORE_add_cert(x509_store, paired_cert.get());
+ 
+   auto _cert_ctx{X509_STORE_CTX_new()};
+ 
+   X509_STORE_CTX_init(_cert_ctx, x509_store, untrusted_cert.get(), nullptr);
+-  X509_STORE_CTX_set_verify_cb(_cert_ctx, allow_unknown_issuer ? openssl_verify_unknown_issuer_cb : openssl_verify_cb);
++  X509_STORE_CTX_set_verify_cb(_cert_ctx, openssl_verify_cb);
+ 
+   // We don't care to validate the entire chain for the purposes of client auth.
+   // Some versions of clients forked from Moonlight Embedded produce client certs
+diff --git a/src/moonlight-server/rest/endpoints.hpp b/src/moonlight-server/rest/endpoints.hpp
+index f0f006a..c015cdd 100644
+--- a/src/moonlight-server/rest/endpoints.hpp
++++ b/src/moonlight-server/rest/endpoints.hpp
+@@ -119,9 +119,15 @@ std::shared_ptr<boost::promise<XMLResult>> pair_phase1(const immer::box<state::A
+   }
+ 
+   auto future_pin = std::make_shared<boost::promise<std::string>>();
+-  state->event_bus->fire_event( // Emit a signal and wait for the promise to be fulfilled
+-      immer::box<events::PairSignal>(
+-          events::PairSignal{.client_ip = client_ip, .host_ip = host_ip, .user_pin = future_pin}));
++  try {
++    state->event_bus->fire_event( // Emit a signal and wait for the promise to be fulfilled
++        immer::box<events::PairSignal>(
++            events::PairSignal{.client_ip = client_ip, .host_ip = host_ip, .user_pin = future_pin}));
++  } catch (const std::runtime_error &e) {
++    logs::log(logs::warning, "Pairing failed (request): {}", e.what());
++    future_result->set_value({SimpleWeb::StatusCode::client_error_bad_request, fail_pair("Pairing failed")});
++    return future_result;
++  }
+ 
+   future_pin->get_future().then(
+       [state, salt, client_cert_str, cache_key, future_result](boost::future<std::string> fut_pin) {
+@@ -220,12 +226,18 @@ XMLResult pair_phase4(state::PairCache &client_cache, const std::string &client_
+ 
+   auto client_sig = x509::get_cert_signature(client_cert);
+   auto public_key = x509::get_cert_public_key(client_cert);
+-  auto xml = moonlight::pair::client_pair(client_cache.aes_key,
+-                                          client_cache.server_challenge.value(),
+-                                          client_cache.client_hash.value(),
+-                                          client_secret,
+-                                          client_sig,
+-                                          public_key);
++  XML xml;
++  try {
++    xml = moonlight::pair::client_pair(client_cache.aes_key,
++                                       client_cache.server_challenge.value(),
++                                       client_cache.client_hash.value(),
++                                       client_secret,
++                                       client_sig,
++                                       public_key);
++  } catch (const std::runtime_error &e) {
++    logs::log(logs::warning, "Pairing failed (phase 4): {}", e.what());
++    return {SimpleWeb::StatusCode::client_error_bad_request, fail_pair("Pairing failed")};
++  }
+ 
+   auto is_paired = xml.get<int>("root.paired") == 1;
+   return {is_paired ? SimpleWeb::StatusCode::success_ok : SimpleWeb::StatusCode::client_error_bad_request, xml};
+diff --git a/src/moonlight-server/state/config.hpp b/src/moonlight-server/state/config.hpp
+index 224a44b..2bf17df 100644
+--- a/src/moonlight-server/state/config.hpp
++++ b/src/moonlight-server/state/config.hpp
+@@ -41,13 +41,12 @@ void unpair(const Config &cfg, const PairedClient &client);
+  */
+ inline std::optional<PairedClient> get_client_via_ssl(const Config &cfg, x509::x509_ptr client_cert) {
+   auto paired_clients = cfg.paired_clients->load();
+-  auto allow_unknown_issuer = allow_unknown_issuer_certs();
+   auto search_result = std::find_if(
+       paired_clients->begin(),
+       paired_clients->end(),
+-      [&client_cert, allow_unknown_issuer](const immer::box<PairedClient> &pair_client) {
++      [&client_cert](const immer::box<PairedClient> &pair_client) {
+         auto paired_cert = x509::cert_from_string(pair_client->client_cert);
+-        auto verification_error = x509::verification_error(paired_cert, client_cert, allow_unknown_issuer);
++        auto verification_error = x509::verification_error(paired_cert, client_cert);
+         if (verification_error) {
+           logs::log(logs::trace, "X509 certificate verification error: {}", verification_error.value());
+           return false;
+diff --git a/src/moonlight-server/state/data-structures.hpp b/src/moonlight-server/state/data-structures.hpp
+index 5c20cee..e4a72d0 100644
+--- a/src/moonlight-server/state/data-structures.hpp
++++ b/src/moonlight-server/state/data-structures.hpp
+@@ -59,15 +59,6 @@ inline int get_port(STANDARD_PORTS_MAPPING port) {
+   return -1;
+ }
+ 
+-/**
+- * WOLF_ALLOW_UNKNOWN_ISSUER_CERTS=TRUE brings back the old moonlight-embedded workaround: a client cert naming an
+- * issuer that isn't one of the paired certs is accepted. Such a cert matches every paired cert whose subject isn't that
+- * issuer, so ANY client passes as a paired one without its key: only for trusted networks, off by default.
+- */
+-inline bool allow_unknown_issuer_certs() {
+-  return utils::get_env("WOLF_ALLOW_UNKNOWN_ISSUER_CERTS", "") == std::string("TRUE");
+-}
+-
+ using PairedClientList = immer::vector<immer::box<wolf::config::PairedClient>>;
+ using ProfilesList = immer::vector<immer::box<events::Profile>>;
+ 
+diff --git a/src/moonlight-server/wolf.cpp b/src/moonlight-server/wolf.cpp
+index 27c4a15..5bbb426 100644
+--- a/src/moonlight-server/wolf.cpp
++++ b/src/moonlight-server/wolf.cpp
+@@ -188,11 +188,6 @@ void run() {
+   auto p_cert_file = utils::get_env("WOLF_PRIVATE_CERT_FILE", "cert.pem");
+   auto local_state = initialize(config_file, p_key_file, p_cert_file);
+ 
+-  if (state::allow_unknown_issuer_certs()) {
+-    logs::log(logs::warning,
+-              "WOLF_ALLOW_UNKNOWN_ISSUER_CERTS=TRUE: any client cert naming an unknown issuer passes as paired");
+-  }
+-
+   // HTTP APIs
+   std::thread([local_state]() {
+     HttpServer server = HttpServer();
+diff --git a/tests/testMoonlight.cpp b/tests/testMoonlight.cpp
+index 1ff1bdd..314b494 100644
+--- a/tests/testMoonlight.cpp
++++ b/tests/testMoonlight.cpp
+@@ -184,10 +184,6 @@ TEST_CASE("Client certs naming an unknown issuer aren't paired", "[LocalState]")
+     REQUIRE_THAT(error.value(), Equals("unable to get local issuer certificate"));
+   }
+ 
+-  SECTION("...and accepted only with the moonlight-embedded workaround on") {
+-    REQUIRE_FALSE(x509::verification_error(paired, cert_with_unknown_issuer(), true).has_value());
+-  }
+-
+   SECTION("...also through the HTTPS servers' paired-client lookup") {
+     auto clients = std::make_shared<immer::atom<state::PairedClientList>>();
+     clients->update(

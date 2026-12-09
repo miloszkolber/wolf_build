@@ -120,7 +120,7 @@ class ResolverTests(unittest.TestCase):
 
     def test_wolf_source_tracks_the_release_channel(self):
         with patch.object(resolve, "git_ls_remote", side_effect=AssertionError("the current hold must not query stable")):
-            self.assertEqual(resolve.discover_wolf_stable(), "db709cfd3f0f49dfd7d00495940119309692b535")
+            self.assertEqual(resolve.discover_wolf_stable(), "1794ab4444981d4e03f71ab729f3a1d2cafcdf4b")
         with patch.object(resolve, "WOLF_SHA_PIN", ""), patch.object(
             resolve, "git_ls_remote", return_value={"refs/heads/stable": "e" * 40}
         ):
@@ -180,8 +180,7 @@ class ResolverTests(unittest.TestCase):
         self.assertIn("docker/wolf.Dockerfile", owned)
         self.assertIn("scripts/resolve.py", owned)
         self.assertIn("scripts/discovery.py", owned)
-        self.assertIn("docker/patches/wolf-control-auth.patch", owned)
-        self.assertIn("docker/patches/wolf-cert-packet-bounds.patch", owned)
+        self.assertIn("docker/patches/wolf-december-hardening.patch", owned)
         self.assertIn("docker/patches/wolf-joydev-udev.patch", owned)
         self.assertIn("docker/runtime/joydev-udev.hpp", owned)
         self.assertIn("docker/runtime-tests/joydev-udev.cpp", owned)
@@ -207,7 +206,7 @@ class ResolverTests(unittest.TestCase):
             (root / "docker/apps.Dockerfile").write_text("application")
             git("add", "."); git("commit", "-qm", "unrelated")
             self.assertEqual(before, resolve.packaging_identity(root))
-            for name in ("docker/patches/wolf-cert-packet-bounds.patch", "docker/security-tests/cert-auth.cpp",
+            for name in ("docker/patches/wolf-december-hardening.patch", "docker/security-tests/cert-auth.cpp",
                          "docker/patches/wolf-joydev-udev.patch", "docker/runtime/joydev-udev.hpp",
                          "docker/runtime-tests/joydev-udev.cpp"):
                 path = root / name

@@ -42,14 +42,12 @@ COPY .build/context/locked-sources.cmake /locked-sources.cmake
 COPY .build/context/sources/wolf/ /sources/wolf/
 ARG WOLF_SHA
 COPY scripts/apply-wolf-security.py /apply-wolf-security.py
-COPY docker/patches/wolf-control-auth.patch /wolf-control-auth.patch
-COPY docker/patches/wolf-control-boundaries.patch /wolf-control-boundaries.patch
-COPY docker/patches/wolf-cert-packet-bounds.patch /wolf-cert-packet-bounds.patch
-RUN python3 /apply-wolf-security.py /sources/wolf "$WOLF_SHA" /wolf-control-auth.patch /wolf-control-boundaries.patch /wolf-cert-packet-bounds.patch
+COPY docker/patches/wolf-december-hardening.patch /wolf-december-hardening.patch
+RUN python3 /apply-wolf-security.py /sources/wolf "$WOLF_SHA" /wolf-december-hardening.patch
 COPY docker/runtime/joydev-udev.hpp /sources/wolf/src/moonlight-server/runners/joydev-udev.hpp
 COPY docker/patches/wolf-joydev-udev.patch /wolf-joydev-udev.patch
 COPY docker/runtime-tests/joydev-udev.cpp /wolf-runtime-tests/joydev-udev.cpp
-RUN echo '2144d0683d67f798ce63ff36730943c4613b0877dc8f3637f689a1e994c9fd91  /sources/wolf/src/moonlight-server/runners/docker.cpp' | sha256sum -c - \
+RUN echo 'ed86cf6718d14127d381b14d8ea5c984c8a8abbeb814ea22cd5fe4e1292ffa2e  /sources/wolf/src/moonlight-server/runners/docker.cpp' | sha256sum -c - \
     && git -C /sources/wolf apply --check /wolf-joydev-udev.patch \
     && git -C /sources/wolf apply /wolf-joydev-udev.patch \
     && g++ -std=gnu++20 -I/sources/wolf/src/moonlight-server \

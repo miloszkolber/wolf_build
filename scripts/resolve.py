@@ -16,10 +16,9 @@ import discovery
 MANIFEST_VERSION = 1
 WOLF_REPO = "games-on-whales/wolf"
 WOLF_REF = "stable"
-# Hold v2026.11 while v2026.12's integrated security fixes and changed
-# device handoff are reconciled with the local hardening and joydev patches.
-# Base, packages and other compatible inputs still resolve independently.
-WOLF_SHA_PIN = "db709cfd3f0f49dfd7d00495940119309692b535"
+# Patch context is reviewed against this exact stable release. Base, packages
+# and other compatible inputs still resolve independently.
+WOLF_SHA_PIN = "1794ab4444981d4e03f71ab729f3a1d2cafcdf4b"
 COMPOSITOR_REPO = "games-on-whales/gst-wayland-display"
 COMPOSITOR_PIN = "016b4fc"
 INTERPIPE_REPO = "games-on-whales/gst-interpipe"
@@ -386,9 +385,7 @@ def lock_sources(manifest, compositor_override=""):
 RUNTIME_PACKAGING = (
     ".dockerignore",
     "docker/wolf.Dockerfile",
-    "docker/patches/wolf-control-auth.patch",
-    "docker/patches/wolf-control-boundaries.patch",
-    "docker/patches/wolf-cert-packet-bounds.patch",
+    "docker/patches/wolf-december-hardening.patch",
     "docker/patches/wolf-joydev-udev.patch",
     "docker/runtime/joydev-udev.hpp",
     "docker/runtime-tests/joydev-udev.cpp",
