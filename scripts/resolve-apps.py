@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,12 +11,17 @@ from urllib.error import HTTPError, URLError
 
 from discovery import BASE_IMAGE, discover_base_digest, github_api
 
+HEROIC_REPO = "repos/Heroic-Games-Launcher/HeroicGamesLauncher"
+HEROIC_PRERELEASE = "v3.0.0-beta.2"
+HEROIC_PRERELEASE_SHA256 = "6e53e5a9f79ea5e02d6431a71fa2147aeb429c9ecc571a21c0d5812256eb849a"
 
-def heroic_asset(release):
+
+def heroic_asset(release, *, reviewed_prerelease=False):
     tag = release.get("tag_name", "")
-    import re
-    if release.get("draft") or release.get("prerelease") or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
-        raise ValueError("Heroic must be a stable release")
+    stable = not release.get("prerelease") and re.fullmatch(r"v\d+\.\d+\.\d+", tag)
+    reviewed = reviewed_prerelease and tag == HEROIC_PRERELEASE and release.get("prerelease") is True
+    if release.get("draft") or not (reviewed if reviewed_prerelease else stable):
+        raise ValueError("Heroic must be a stable release or the exact reviewed prerelease")
     name = f"Heroic-{tag[1:]}-linux-amd64.deb"
     assets = [a for a in release["assets"] if a["name"] == name]
     if len(assets) != 1:
@@ -24,6 +30,8 @@ def heroic_asset(release):
     url = f"https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/{tag}/{name}"
     if asset["browser_download_url"] != url or not re.fullmatch(r"sha256:[a-f0-9]{64}", asset.get("digest", "")):
         raise ValueError("Heroic asset lacks a verified release identity")
+    if reviewed and asset["digest"] != f"sha256:{HEROIC_PRERELEASE_SHA256}":
+        raise ValueError("Heroic prerelease digest differs from the reviewed asset")
     return {"version": tag[1:], "url": url, "sha256": asset["digest"][7:]}
 
 
@@ -79,7 +87,9 @@ def main():
     }
     args.output.mkdir(parents=True, exist_ok=True)
     if args.app == "heroic":
-        inputs["heroic"] = heroic_asset(github_api("repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases/latest"))
+        inputs["heroic"] = heroic_asset(
+            github_api(f"{HEROIC_REPO}/releases/tags/{HEROIC_PRERELEASE}"), reviewed_prerelease=True
+        )
         download(inputs["heroic"], args.output / "heroic.deb")
         (args.output / "heroic.sha256").write_text(inputs["heroic"]["sha256"] + "  heroic.deb\n")
     else:
