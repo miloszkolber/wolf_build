@@ -24,5 +24,6 @@
 
 - [x] 4.1 Hold the last reviewed source and verify the resolver retains the full commit without querying the advancing branch.
 - [x] 4.2 Verify recovered default-channel publication and any idle-only rollout.
-- [ ] 4.3 Reconcile the new stable release with the local crypto, pairing and joydev contracts before lifting the source hold.
-- [ ] 4.4 Build and verify the exact v2026.12 candidate before merging and checking default-channel publication.
+- [x] 4.3 Reconcile the new stable release with the local crypto, pairing and joydev contracts before lifting the source hold.
+- [x] 4.4 Build and verify the exact v2026.12 candidate before merging and checking default-channel publication.
+- [ ] 4.5 Verify v2026.12 pairing, controller and full-session behavior on an authorized client.
