@@ -36,21 +36,23 @@ class ApplicationInputsTests(unittest.TestCase):
 
     def test_only_exact_reviewed_prerelease_asset_is_allowed(self):
         beta = release()
-        beta["tag_name"] = apps.HEROIC_PRERELEASE
+        pin = json.loads((Path(__file__).resolve().parents[1] / "docker/packages/heroic.json").read_text())
+        tag = pin["tag"]
+        beta["tag_name"] = tag
         beta["prerelease"] = True
-        name = f"Heroic-{apps.HEROIC_PRERELEASE[1:]}-linux-amd64.deb"
+        name = f"Heroic-{tag[1:]}-linux-amd64.deb"
         beta["assets"][0].update(
             name=name,
-            browser_download_url=f"https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/{apps.HEROIC_PRERELEASE}/{name}",
-            digest=f"sha256:{apps.HEROIC_PRERELEASE_SHA256}",
+            browser_download_url=f"https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/{tag}/{name}",
+            digest="sha256:" + pin["sha256"],
         )
-        self.assertEqual(apps.heroic_asset(beta, reviewed_prerelease=True)["version"], "3.0.0-beta.3")
+        self.assertEqual(apps.heroic_asset(beta, pin=pin)["version"], "3.0.0-beta.3")
         for change in ({"tag_name": "v3.0.0-beta.2"}, {"draft": True}, {"prerelease": False}):
             with self.assertRaises(ValueError):
-                apps.heroic_asset(beta | change, reviewed_prerelease=True)
+                apps.heroic_asset(beta | change, pin=pin)
         beta["assets"][0]["digest"] = "sha256:" + "b" * 64
         with self.assertRaisesRegex(ValueError, "differs from"):
-            apps.heroic_asset(beta, reviewed_prerelease=True)
+            apps.heroic_asset(beta, pin=pin)
 
     def test_base_release_recipe_and_package_change_identity(self):
         original = {"base": "a", "heroic": "2.22.4", "recipe": "a", "packages": "1.0"}
@@ -77,10 +79,16 @@ class ApplicationInputsTests(unittest.TestCase):
                  patch.object(apps.time, "sleep"):
                 apps.download(asset, target)
             self.assertEqual(target.read_bytes(), b"good")
+            with patch.object(apps, "urlopen") as request:
+                apps.download(asset, target)
+                request.assert_not_called()
+            target.write_bytes(b"corrupt")
             with patch.object(apps, "urlopen", side_effect=HTTPError("url",404,"missing",{},None)) as request:
                 with self.assertRaises(HTTPError):
                     apps.download(asset, target)
                 self.assertEqual(request.call_count, 1)
+            with patch.object(apps, "urlopen", return_value=io.BytesIO(b"good")):
+                apps.download(asset, target)
             self.assertEqual(target.read_bytes(), b"good")
 
     def test_application_recipe_hash_includes_nested_launch_scripts(self):
@@ -94,6 +102,7 @@ class ApplicationInputsTests(unittest.TestCase):
             for name in ("package-plan.sh", "resolve-packages.sh", "lock-packages.py", "install-packages.sh"):
                 (root / "scripts" / name).write_text(name)
             (root / ".dockerignore").write_text("context")
+            (root / "docker/apps/asound.conf").write_text("audio")
             (root / "docker/apps.Dockerfile").write_text("FROM test")
             (root / "scripts/resolve-apps.py").write_text("resolver")
             (root / "scripts/discovery.py").write_text("discovery")
@@ -113,6 +122,13 @@ class ApplicationInputsTests(unittest.TestCase):
             (root / "docker/packages/heroic.txt").write_text("changed Heroic packages")
             self.assertEqual(steam, apps.recipe_hash(root, "steam"))
             self.assertNotEqual(heroic, apps.recipe_hash(root, "heroic"))
+            for app, other in (("heroic", "steam"), ("steam", "heroic")):
+                before = {name: apps.recipe_hash(root, name) for name in (app, other)}
+                folder = root / "docker/apps" / app
+                folder.mkdir()
+                (folder / "run.sh").write_text("new launcher")
+                self.assertNotEqual(before[app], apps.recipe_hash(root, app))
+                self.assertEqual(before[other], apps.recipe_hash(root, other))
 
     def test_heroic_disables_only_launcher_check_before_start(self):
         script = Path(__file__).resolve().parents[1] / "docker/apps/run.sh"
@@ -186,6 +202,12 @@ class ApplicationInputsTests(unittest.TestCase):
             shutil.copytree(source / "scripts", root / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
             shutil.copy2(source / ".dockerignore", root / ".dockerignore")
             before = {app: apps.recipe_hash(root, app) for app in ("steam", "heroic")}
+            dockerfile = root / "docker/apps.Dockerfile"
+            original_recipe = dockerfile.read_text()
+            dockerfile.write_text(original_recipe.replace("ENV APP_KIND=heroic", "ENV APP_KIND=heroic EXTRA=1"))
+            self.assertEqual(before["steam"], apps.recipe_hash(root, "steam"))
+            self.assertNotEqual(before["heroic"], apps.recipe_hash(root, "heroic"))
+            dockerfile.write_text(original_recipe)
             resolver = root / "scripts/resolve.py"
             original = resolver.read_text()
             changed = original.replace('"minimum_version": "1.28.9"', '"minimum_version": "1.28.8"').replace('    "scripts/apply-wolf-security.py",\n', '')

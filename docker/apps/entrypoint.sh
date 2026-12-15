@@ -41,7 +41,7 @@ if [ "$(id -u)" = 0 ]; then
         mkdir -p /run/dbus
         dbus-daemon --system --fork --nopidfile
         setpriv --bounding-set=-net_admin,-net_raw -- \
-            NetworkManager --no-daemon --config /opt/app/NetworkManager.conf &
+            NetworkManager --no-daemon --config /opt/app/steam/NetworkManager.conf &
         ready=false
         for attempt in {1..50}; do
             if nmcli general status >/dev/null 2>&1; then ready=true; break; fi

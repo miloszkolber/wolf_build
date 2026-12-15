@@ -12,15 +12,13 @@ from urllib.error import HTTPError, URLError
 from discovery import BASE_IMAGE, discover_base_digest, github_api
 
 HEROIC_REPO = "repos/Heroic-Games-Launcher/HeroicGamesLauncher"
-HEROIC_PRERELEASE = "v3.0.0-beta.3"
-HEROIC_PRERELEASE_SHA256 = "3a9f081450f09e57ac8521ae0b3fb6a27061076cbe12890ed993cd7342e8219b"
 
 
-def heroic_asset(release, *, reviewed_prerelease=False):
+def heroic_asset(release, *, pin=None):
     tag = release.get("tag_name", "")
     stable = not release.get("prerelease") and re.fullmatch(r"v\d+\.\d+\.\d+", tag)
-    reviewed = reviewed_prerelease and tag == HEROIC_PRERELEASE and release.get("prerelease") is True
-    if release.get("draft") or not (reviewed if reviewed_prerelease else stable):
+    reviewed = pin is not None and tag == pin["tag"] and release.get("prerelease") is True
+    if release.get("draft") or not (reviewed if pin is not None else stable):
         raise ValueError("Heroic must be a stable release or the exact reviewed prerelease")
     name = f"Heroic-{tag[1:]}-linux-amd64.deb"
     assets = [a for a in release["assets"] if a["name"] == name]
@@ -30,17 +28,28 @@ def heroic_asset(release, *, reviewed_prerelease=False):
     url = f"https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/{tag}/{name}"
     if asset["browser_download_url"] != url or not re.fullmatch(r"sha256:[a-f0-9]{64}", asset.get("digest", "")):
         raise ValueError("Heroic asset lacks a verified release identity")
-    if reviewed and asset["digest"] != f"sha256:{HEROIC_PRERELEASE_SHA256}":
+    if reviewed and asset["digest"] != "sha256:" + pin["sha256"]:
         raise ValueError("Heroic prerelease digest differs from the reviewed asset")
     return {"version": tag[1:], "url": url, "sha256": asset["digest"][7:]}
 
 
 def recipe_hash(root, app):
     digest = hashlib.sha256()
-    paths = [root / ".dockerignore", root / "docker/apps.Dockerfile", root / "scripts/resolve-apps.py", root / "scripts/discovery.py",
+    launch = root / "docker/apps"
+    # Both targets inherit only common. If the stage graph changes, hash the
+    # entire Dockerfile until the new dependencies have been reviewed.
+    recipe = (root / "docker/apps.Dockerfile").read_bytes()
+    stages = list(re.finditer(rb"(?im)^[ \t]*FROM[ \t]+.*$", recipe))
+    expected = [b"FROM ${BASE_IMAGE} AS common", b"FROM common AS steam", b"FROM common AS heroic"]
+    if [stage.group() for stage in stages] == expected and b"from=" not in recipe.lower():
+        steam, heroic = stages[1].start(), stages[2].start()
+        recipe = recipe[:heroic] if app == "steam" else recipe[:steam] + recipe[heroic:]
+    digest.update(b"docker/apps.Dockerfile\0" + recipe)
+    paths = [root / ".dockerignore", root / "scripts/resolve-apps.py", root / "scripts/discovery.py",
              *(root / "scripts" / name for name in ("package-plan.sh", "resolve-packages.sh", "lock-packages.py", "install-packages.sh")),
              root / "docker/packages/common.txt", root / f"docker/packages/{app}.txt",
-             *sorted((root / "docker/apps").glob("*"))]
+             *sorted(launch.glob("*.sh")), launch / "asound.conf",
+             *sorted(p for p in (launch / app).rglob("*") if p.is_file())]
     for path in paths:
         digest.update(str(path.relative_to(root)).encode() + b"\0" + path.read_bytes())
     return digest.hexdigest()
@@ -51,6 +60,10 @@ def identity(inputs):
 
 
 def download(asset, target):
+    if target.is_file() and not target.is_symlink():
+        with target.open("rb") as cached:
+            if hashlib.file_digest(cached, "sha256").hexdigest() == asset["sha256"]:
+                return
     temporary = target.with_suffix(".partial")
     try:
         for attempt in range(3):
@@ -87,8 +100,9 @@ def main():
     }
     args.output.mkdir(parents=True, exist_ok=True)
     if args.app == "heroic":
+        pin = json.loads((root / "docker/packages/heroic.json").read_text())
         inputs["heroic"] = heroic_asset(
-            github_api(f"{HEROIC_REPO}/releases/tags/{HEROIC_PRERELEASE}"), reviewed_prerelease=True
+            github_api(f"{HEROIC_REPO}/releases/tags/{pin['tag']}"), pin=pin
         )
         download(inputs["heroic"], args.output / "heroic.deb")
         (args.output / "heroic.sha256").write_text(inputs["heroic"]["sha256"] + "  heroic.deb\n")

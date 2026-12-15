@@ -2,28 +2,8 @@
 set -euo pipefail
 kind=${1:?steam or heroic}
 for executable in sway gamescope Xwayland gosu tini dbus-run-session bwrap; do command -v "$executable"; done
-case "$kind" in
-steam)
-    command -v steam
-    command -v NetworkManager
-    command -v setpriv
-    dpkg-query -W steam-installer steam-libs:i386 network-manager gamescope
-    ;;
-heroic)
-    command -v heroic
-    command -v lspci
-    command -v curl
-    command -v python3
-    command -v xz
-    dpkg-query -W heroic
-    closure=$(ldd /opt/Heroic/heroic)
-    if grep -q 'not found' <<< "$closure"; then printf '%s\n' "$closure" >&2; exit 1; fi
-    for helper in gogdl legendary nile; do
-        gosu retro "/opt/Heroic/resources/app.asar.unpacked/build/bin/x64/linux/$helper" --version
-    done
-    ;;
-*) exit 1 ;;
-esac
+[[ "$kind" == "$APP_KIND" ]]
+bash "/opt/app/$kind/check.sh"
 for arch in x86_64-linux-gnu i386-linux-gnu; do
     test -e "/usr/lib/$arch/libvulkan_intel.so"
     test -e "/usr/lib/$arch/dri/iris_dri.so"
@@ -43,7 +23,7 @@ for package in pulseaudio supervisor bluez clang gcc; do
         echo "Unwanted application-image package: $package" >&2; exit 1
     fi
 done
-for script in /opt/app/*.sh; do bash -n "$script"; done
+for script in /opt/app/*.sh /opt/app/"$kind"/*.sh; do bash -n "$script"; done
 mkdir -p /licenses
 dpkg-query -W -f='${binary:Package}\t${Version}\n' > /licenses/distribution-packages.txt
 test -s /licenses/manifest.json

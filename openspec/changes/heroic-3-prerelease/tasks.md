@@ -6,3 +6,4 @@
 - [ ] 1.4 Verify real-session launcher and cloud-save behavior on an authorized client.
 - [x] 2.1 Review beta 3 migration differences, pin its Debian asset and suppress unsupported launcher update checks before startup.
 - [ ] 2.2 Verify beta 3 publication, final image startup policy and idle deployment against current registry identities.
+- [x] 2.3 Isolate launcher inputs, verify cached Debian bytes against the reviewed release and exercise real Heroic startup before publication.

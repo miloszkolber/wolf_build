@@ -20,6 +20,12 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests
+      - name: Restore exact Heroic package (resolver verifies bytes)
+        if: inputs.app == 'heroic'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build/context/apps/heroic.deb
+          key: heroic-amd64-${{ hashFiles('docker/packages/heroic.json') }}
       - name: Resolve current application inputs
         id: inputs
         env:

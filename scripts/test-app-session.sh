@@ -1,10 +1,40 @@
 #!/bin/bash
-# Exercise our session scripts with real headless Sway/Xwayland and a fake app.
+# Exercise real Heroic startup, then both session paths with a controlled app.
 # No network, GPU, audio server, Docker socket or production state is supplied.
 set -euo pipefail
 image=${1:?image tag required}
 kind=${2:?steam or heroic required}
 case "$kind" in steam|heroic) binary=$kind ;; *) exit 1 ;; esac
+if [ "$kind" = heroic ]; then
+    # No mounts: seed the old preference in a disposable, unprivileged home.
+    docker run --rm -i --network none -e RUN_GAMESCOPE= -e WAYLAND_DISPLAY=unused \
+        -e PULSE_SERVER=unix:/run/user/1000/test-pulse -e WLR_BACKENDS=headless \
+        -e WLR_RENDERER=pixman "$image" timeout -k 5 60 bash -seu <<'SMOKE'
+test "$(id -u)" != 0
+mkdir -p "$HOME/.config/heroic"
+echo '{"version":"v0","defaultSettings":{"checkForUpdatesOnStartup":true}}' > "$HOME/.config/heroic/config.json"
+/opt/app/launch.sh > /tmp/heroic.log 2>&1 &
+session=$!
+trap 'tail -60 /tmp/heroic.log >&2' ERR
+for attempt in {1..45}; do
+    kill -0 "$session"
+    if grep -Fq 'Frontend Ready' /tmp/heroic.log &&
+        swaymsg -s "$XDG_RUNTIME_DIR/app-sway.sock" -t get_tree -r | grep -iq '"class": *"heroic"'; then
+        python3 -I - <<'PY'
+import json
+from pathlib import Path
+config = json.loads((Path.home() / ".config/heroic/config.json").read_text())
+assert config["defaultSettings"]["checkForUpdatesOnStartup"] is False
+PY
+        echo 'Heroic frontend and Xwayland window ready with launcher updates disabled'
+        exit 0
+    fi
+    sleep 1
+done
+tail -60 /tmp/heroic.log >&2
+exit 1
+SMOKE
+fi
 probe="wolf-app-probe:$$"
 container="wolf-app-probe-$$"
 parent="wolf-app-parent-$$"

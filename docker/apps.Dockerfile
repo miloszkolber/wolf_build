@@ -26,7 +26,8 @@ RUN bash /install-packages.sh /licenses/application-packages.lock \
     && touch /etc/NetworkManager/conf.d/10-globally-managed-devices.conf \
     && bash /opt/app/trim.sh && rm /install-packages.sh
 ENV APP_KIND=steam
-COPY docker/apps/ /opt/app/
+COPY docker/apps/*.sh /opt/app/
+COPY docker/apps/steam/ /opt/app/steam/
 COPY .build/context/apps/manifest.json /licenses/manifest.json
 RUN chmod 755 /opt/app/*.sh && /opt/app/check.sh steam
 LABEL org.opencontainers.image.title="wolf_steam" \
@@ -45,7 +46,8 @@ RUN --mount=type=bind,source=.build/context/apps,target=/artifact,ro \
     && bash /install-packages.sh /licenses/application-packages.lock /artifact/heroic.deb \
     && bash /opt/app/trim.sh && rm -f /install-packages.sh
 ENV APP_KIND=heroic
-COPY docker/apps/ /opt/app/
+COPY docker/apps/*.sh /opt/app/
+COPY docker/apps/heroic/ /opt/app/heroic/
 COPY .build/context/apps/manifest.json /licenses/manifest.json
 RUN chmod 755 /opt/app/*.sh && /opt/app/check.sh heroic
 LABEL org.opencontainers.image.title="wolf_heroic" \

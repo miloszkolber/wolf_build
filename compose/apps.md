@@ -24,6 +24,10 @@ The build removes separate non-Intel Vulkan drivers and ICD registrations in the
 
 ## Build and dependency updates
 
+The shared scripts and common Dockerfile stage affect both images. Keep target-specific launchers, settings and checks under `docker/apps/steam/` or `docker/apps/heroic/`. Only the matching directory and target stage enter each build. The reviewed Heroic release is in `docker/packages/heroic.json`. CI caches only the Debian asset by pin, rechecks release metadata and hashes restored bytes before use. A cache miss or corrupt entry requires a verified download. APT still resolves current package versions independently.
+
+Heroic disables its unsupported launcher update check before startup. A network-isolated smoke test starts the packaged launcher in a disposable home with that check initially enabled. It requires frontend readiness, an Xwayland window and the setting switched off. The simulated sessions still cover persistence and shutdown. Neither check exercises a live store, saves or Moonlight.
+
 Run Python in the development container, then Docker in the development Docker context:
 
 ```sh
