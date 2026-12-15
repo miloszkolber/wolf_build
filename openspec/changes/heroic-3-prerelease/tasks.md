@@ -4,3 +4,5 @@
 - [x] 1.2 Verify candidate package closure, launcher payload, disposable headless home/session/audio fixtures, SBOM and vulnerability results.
 - [x] 1.3 Review save-path migration and rollback with the existing profile contract before default-channel publication and host adoption.
 - [ ] 1.4 Verify real-session launcher and cloud-save behavior on an authorized client.
+- [x] 2.1 Review beta 3 migration differences, pin its Debian asset and suppress unsupported launcher update checks before startup.
+- [ ] 2.2 Verify beta 3 publication, final image startup policy and idle deployment against current registry identities.

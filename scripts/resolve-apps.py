@@ -12,8 +12,8 @@ from urllib.error import HTTPError, URLError
 from discovery import BASE_IMAGE, discover_base_digest, github_api
 
 HEROIC_REPO = "repos/Heroic-Games-Launcher/HeroicGamesLauncher"
-HEROIC_PRERELEASE = "v3.0.0-beta.2"
-HEROIC_PRERELEASE_SHA256 = "6e53e5a9f79ea5e02d6431a71fa2147aeb429c9ecc571a21c0d5812256eb849a"
+HEROIC_PRERELEASE = "v3.0.0-beta.3"
+HEROIC_PRERELEASE_SHA256 = "3a9f081450f09e57ac8521ae0b3fb6a27061076cbe12890ed993cd7342e8219b"
 
 
 def heroic_asset(release, *, reviewed_prerelease=False):

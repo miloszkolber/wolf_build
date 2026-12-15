@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import io
+import json
 import os
 import subprocess
 import sys
@@ -43,8 +44,8 @@ class ApplicationInputsTests(unittest.TestCase):
             browser_download_url=f"https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/{apps.HEROIC_PRERELEASE}/{name}",
             digest=f"sha256:{apps.HEROIC_PRERELEASE_SHA256}",
         )
-        self.assertEqual(apps.heroic_asset(beta, reviewed_prerelease=True)["version"], "3.0.0-beta.2")
-        for change in ({"tag_name": "v3.0.0-beta.3"}, {"draft": True}, {"prerelease": False}):
+        self.assertEqual(apps.heroic_asset(beta, reviewed_prerelease=True)["version"], "3.0.0-beta.3")
+        for change in ({"tag_name": "v3.0.0-beta.2"}, {"draft": True}, {"prerelease": False}):
             with self.assertRaises(ValueError):
                 apps.heroic_asset(beta | change, reviewed_prerelease=True)
         beta["assets"][0]["digest"] = "sha256:" + "b" * 64
@@ -113,6 +114,32 @@ class ApplicationInputsTests(unittest.TestCase):
             self.assertEqual(steam, apps.recipe_hash(root, "steam"))
             self.assertNotEqual(heroic, apps.recipe_hash(root, "heroic"))
 
+    def test_heroic_disables_only_launcher_check_before_start(self):
+        script = Path(__file__).resolve().parents[1] / "docker/apps/run.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            config = home / "xdg/heroic/config.json"
+            shim = home / "heroic"
+            shim.write_text('#!/bin/sh\ncat "$XDG_CONFIG_HOME/heroic/config.json"\n')
+            shim.chmod(0o755)
+            env = dict(os.environ, HOME=directory, XDG_CONFIG_HOME=str(home / "xdg"),
+                       PATH=f"{directory}:{os.environ['PATH']}", APP_KIND="heroic", RUN_GAMESCOPE="1")
+            def launch():
+                return subprocess.run(["bash", str(script)], env=env, text=True, capture_output=True)
+
+            self.assertIs(json.loads(launch().stdout)["defaultSettings"]["checkForUpdatesOnStartup"], False)
+            profile = {"version": "v0", "defaultSettings": {
+                "winePrefix": "/custom", "autoSyncSaves": True, "checkForUpdatesOnStartup": True}}
+            config.write_text(json.dumps(profile))
+            profile["defaultSettings"]["checkForUpdatesOnStartup"] = False
+            self.assertEqual(json.loads(launch().stdout), profile)
+            inode = config.stat().st_ino
+            self.assertEqual(launch().returncode, 0)
+            self.assertEqual(config.stat().st_ino, inode)
+            config.write_text("{")
+            self.assertNotEqual(launch().returncode, 0)
+            self.assertEqual(config.read_text(), "{")
+
     def test_heroic_ui_scale_follows_stream_height(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:
@@ -124,6 +151,7 @@ class ApplicationInputsTests(unittest.TestCase):
                 "APP_KIND": "heroic",
                 "GAMESCOPE_HEIGHT": "1080",
                 "HOME": directory,
+                "XDG_CONFIG_HOME": str(Path(directory) / ".config"),
                 "PATH": f"{directory}:{os.environ['PATH']}",
                 "RUN_GAMESCOPE": "1",
             }

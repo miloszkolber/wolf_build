@@ -1,7 +1,7 @@
 name: wolf
 services:
   wolf:
-    image: ghcr.io/miloszkolber/gate:e5d62a041306@sha256:803d36eda9789db2ba88f0420222d76e71d232e89f55ab92b5f742981c4dbfcc
+    image: ghcr.io/miloszkolber/gate:latest
     container_name: wolf
     restart: always
     network_mode: host
@@ -29,7 +29,7 @@ services:
       retries: 3
       start_period: 10s
   wolf-runtime:
-    image: ${WOLF_IMAGE:?Select a tested Wolf candidate digest}
+    image: ghcr.io/miloszkolber/wolf_runtime:latest
     container_name: wolf-runtime
     restart: "no"
     profiles: [runtime]

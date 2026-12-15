@@ -2,7 +2,13 @@
 
 ### Requirement: Explicit Heroic prerelease adoption
 
-The application resolver SHALL allow the explicitly reviewed `v3.0.0-beta.2` Heroic asset only by its exact release and SHA-256 identity. Stable resolution remains the baseline outside the explicit prerelease selection.
+The application resolver SHALL allow the explicitly reviewed `v3.0.0-beta.3` Heroic asset only by its exact release and SHA-256 identity. Stable resolution remains the baseline outside the explicit prerelease selection.
+
+#### Scenario: Image-managed launcher updates
+
+- **WHEN** Heroic starts with a new or existing supported profile
+- **THEN** the launcher startup update check is disabled before Electron starts
+- **AND** existing game, prefix and save settings are preserved
 
 #### Scenario: Explicitly selected Heroic prerelease
 

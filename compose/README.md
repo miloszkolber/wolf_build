@@ -1,10 +1,10 @@
 # Deployment example
 
-The shared gate comes from `llama_build`. Compose manages gate and runtime. Wolf launches this repository's Steam and Heroic images separately. Fixed names, protocol settings, gate digest, Docker socket and state mounts live in YAML. `.env` contains only the tested Wolf image and device/group settings. No JSON gate config or duplicate gate build is needed.
+The shared gate comes from `llama_build`. Compose manages gate and runtime. Wolf launches this repository's Steam and Heroic images separately. Deploy all four from the latest checked publication. `.env` contains only device/group settings.
 
 ## Configure and validate
 
-Copy `.env.example` to `.env`. Set an exact tested Wolf image digest and the actual socket/render groups. Read the `hidraw` major from `/proc/devices`. The DRM device paths are examples. Edit Compose directly for one-off changes to names, paths, gate image or timeouts. If names change, update gate's matching environment values too. Runtime image defaults supply logging, Intel driver selection and shutdown behavior without repeating them in `.env`.
+Copy `.env.example` to `.env`. Set the actual socket/render groups. Read the `hidraw` major from `/proc/devices`. The DRM device paths are examples. Edit Compose directly for one-off changes to names, paths or timeouts. If names change, update gate's matching environment values too. Runtime image defaults supply logging, Intel driver selection and shutdown behavior without repeating them in `.env`.
 
 Prefer the selected discrete GPU's `/dev/dri/by-path/` render symlink for `WOLF_RENDER_NODE`. The example maps the DRM directory so each container start enumerates current node numbers. This does not enable another GPU, but it exposes all DRM devices already enabled on the host. If multiple GPUs are enabled, restrict access according to the deployment's device policy.
 
@@ -13,7 +13,7 @@ cp compose/.env.example compose/.env
 docker compose --env-file compose/.env -f compose/docker-compose.yaml --profile runtime config --quiet
 ```
 
-Validation does not create/start containers or prove device/GPU access. Operator-approved testing `latest` may precede complete game/session acceptance. Select a real tested digest, not the placeholder value.
+Validation does not create/start containers or prove device/GPU access. At deployment, resolve registry `latest` for both services and both [application images](apps.md), not just the cached local tags. Verify each digest against its checked immutable tag, preserve rollback references and pull by digest. Under the deployment maintenance lock, recheck idle and registry identities before switching local `latest` tags. Defer on activity or a mismatch. Recreate a changed stopped runtime without starting it or pulling again. Verify deployed IDs and gate health. Do not refresh images during a session.
 
 ## Authority and device boundary
 
@@ -32,8 +32,8 @@ Stop sessions and take a consistent backup of Wolf/app state before testing upgr
 Only during an authorized idle rollout, create the runtime without starting it and bring up gate:
 
 ```sh
-docker compose --env-file compose/.env -f compose/docker-compose.yaml --profile runtime create wolf-runtime
-docker compose --env-file compose/.env -f compose/docker-compose.yaml up -d wolf
+docker compose --env-file compose/.env -f compose/docker-compose.yaml --profile runtime create --pull never wolf-runtime
+docker compose --env-file compose/.env -f compose/docker-compose.yaml up --pull never -d wolf
 ```
 
 Gate starts runtime on traffic and stops it after idle expiry with no matching application containers. Wolf stops a stream session after 900 seconds without a client (`WOLF_SESSION_IDLE_TIMEOUT` on the runtime, `0` disables it), so a TV that is switched off ends the application container and the gate's idle stop follows. The UDP trigger is dropped for client retry. Runtime readiness requires Docker health and configured TCP listeners. Gate `--health` checks only binary execution. Gate restart can stop the runtime, so do not roll it during a session.

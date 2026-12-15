@@ -32,6 +32,7 @@ heroic)
     elif (( 10#$height >= 1440 )); then
         heroic_args+=(--force-device-scale-factor=1.5)
     fi
+    python3 -I "$(dirname "$0")/heroic-settings.py"
     heroic "${heroic_args[@]}"
     ;;
 *) echo 'Unsupported application' >&2; exit 1 ;;
