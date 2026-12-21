@@ -7,7 +7,9 @@ cache=$(mktemp -d)
 trap 'rm -rf "$cache"' EXIT
 trivy() {
     docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
-        -v "$PWD:/work" -v "$cache:/cache" aquasec/trivy:0.76.0 --cache-dir /cache "$@"
+        -v "$PWD:/work" -v "$cache:/cache" \
+        aquasec/trivy:0.77.0@sha256:2549d88efbca87517ad102cbd43e741624b5ecd04cb86fa17798774f5a80844c \
+        --cache-dir /cache "$@"
 }
 ready=false
 for attempt in 1 2 3; do
