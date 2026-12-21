@@ -2,6 +2,35 @@
 
 Reviewed cursor for the scheduled dependency review. It records what was actually inspected, not a promise that every upstream input was. Advance a source only through material reviewed, independently of implementation acceptance. Image identity still comes from the resolved input lock.
 
+## Reviewed 2026-12-21
+
+Started at `ab8eb11`. Reconciled the Dec 15 application changes with the Dockerfiles, package roots and closures, source manifests, launch scripts, Compose and workflow consumers. [Dependabot](https://github.com/miloszkolber/wolf_build/actions/runs/50028854920) succeeded. No open PRs. All eight action pins match current release commits. The Dependabot alert endpoint returned 403 (disabled), not a clean alert report.
+
+| Source | Coverage and disposition |
+| --- | --- |
+| Wolf and input | [v2026.12](https://github.com/games-on-whales/wolf/releases/tag/v2026.12) remains stable at `1794ab4444981d4e03f71ab729f3a1d2cafcdf4b`. Beta `10f286b394fe`, compositor stable `a4148c13a450` and beta `016b4fc66d62`, interpipe `0c454917cb3c` and GoW HEAD `c6f3f3df9b89` are unchanged. Rechecked Wolf Docker and CMake selections, upstream Rust 1.96.0, local hardening, joydev, embedded Pulse and session handling. The [inputtino delta](https://github.com/games-on-whales/inputtino/compare/fd136cf...d28ec79eb633) includes older absolute mouse and touch behavior changes. No new stable movement or demonstrated controller recovery fix warrants overriding Wolf's `fd136cf` selection. |
+| Streaming and Intel | [GStreamer](https://gstreamer.freedesktop.org/security/) 1.28.10 remains the latest 1.28 tag, advisories through SA-2026-0114. Sampled development changes including H.263/VP8 RTP payloaders, not the selected H.264 path. Media driver and VPL remain paired at 26.3.5 per release metadata and VPL CMake. Dispatcher v2.17.0, source libva 2.24.1 and gmmlib 22.10.2 unchanged. AV1 reference initialization, decoder bounds, Vulkan interop and GMM pool changes are development commits, not a new compatible release set. |
+| Source dependencies | Queried GitHub release, recent default-branch commit and advisory listings since the Dec 14 review for manifest sources, Heroic and GoW. The fmt advisories concern macOS or 32-bit targets, not the amd64 Wolf binary. Reviewed toml++ long indent fix `2ca68f4a1115` and sampled reflect-cpp YAML and immer persistence changes. No corresponding custom indent, YAML reader or immer persistence use found in Wolf source. Retain upstream pins. GitLab Simple-Web-Server HEAD `187f798d54a9` unchanged. GitLab history, older compositor changes, full nested Cargo/CMake advisory applicability and exhaustive development diffs remain unreviewed. |
+| Bases and launchers | Docker Hub amd64 Ubuntu 26.04 `59ece4bf6b7e` and Rust slim-bookworm `bef0c0c8eee5` match the runtime lock. Heroic stable remains 2.22.4 and the approved [beta 3](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher/releases/tag/v3.0.0-beta.3) remains the newest prerelease. Verified the amd64 asset digest against `docker/packages/heroic.json`. The subsequent translation commit is not a new release. Steam's client and game runners remain user-managed. Gate `09d36300a641` is unchanged and remains owned by `llama_build`. |
+| Distribution security | [Dec 17](https://github.com/miloszkolber/wolf_build/actions/runs/50016397946) blocked publication on CVE-2026-150246 in `passwd` and `login.defs`. [Ubuntu](https://ubuntu.com/security/CVE-2026-150246) now lists that same `1:4.17.4-2ubuntu3.2` as fixed. [Dec 18](https://github.com/miloszkolber/wolf_build/actions/runs/50261779471) and [Dec 20](https://github.com/miloszkolber/wolf_build/actions/runs/50604317265) passed without an exception. Resolute lists [libva](https://ubuntu.com/security/CVE-2026-56438) fixed at `2.23.0-1ubuntu1.1` and [bubblewrap](https://ubuntu.com/security/CVE-2026-87766) still needing a fix. Xwayland CVE-2026-109094 requests timed out. Retain its Dec 14 cursor. |
+
+`ef9c006` updates the shared scanner to [Trivy 0.77.0](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0) by amd64 digest for its SBOM repository classification fix. No severity, release or image identity policy change.
+
+### Publication and checks
+
+[Application discovery](https://github.com/miloszkolber/wolf_build/actions/runs/50732028296) published both refreshed closures. Ubuntu updated curl, Avahi, JPEG XL on both ABIs, Shadow and Perl, plus GStreamer in Steam. No launcher version change. [Runtime](https://github.com/miloszkolber/wolf_build/actions/runs/50732435718), [application](https://github.com/miloszkolber/wolf_build/actions/runs/50732435803) and [documentation](https://github.com/miloszkolber/wolf_build/actions/runs/50732436015) checks passed on `ef9c006`. The scanner update reused the three image identities. Verified each immutable tag and `latest` against the deployed image ID:
+
+| Image | Immutable tag | Digest |
+| --- | --- | --- |
+| Runtime | `stable-1794ab444498-c710d358a279` | `sha256:3b8e1a8e6c24a3384052853a74955b83c54cf0701e38320c554c05a9efe53f3b` |
+| Steam | `0367ac005fe1a26a` | `sha256:cbd6f544c19f723175668bc83cb146f74fd3173cef4b96985fdf8ba606d91ccd` |
+| Heroic | `756ffb986e27147d` | `sha256:44dc4d6eddad46eb31d5b976e0821521258ce9333c668983c34822d49b8b16a1` |
+| Gate | `09d36300a641` | `sha256:08a59edbb18c5d62f19ffa56b341af893989519c6257ee3ab738ebf48ebd6d62` |
+
+Passed 90 sandbox tests, shell syntax, Actionlint, both Compose validations, 53 Markdown checks and eight strict OpenSpec items. Verified original manifests and recheck inputs, app labels and inventories, graphics libraries for both ABIs, isolated non-root writable homes, static runtime plugins and isolated Intel VA H.264, HEVC and AV1. CI confirmed real offline Heroic startup with launcher updates disabled, headless and nested persistence fixtures and 32/64-bit ALSA playback into isolated Pulse monitors. Trivy 0.77.0 produced three CycloneDX reports with zero high or critical findings in the corresponding scans. Provenance checks compared recorded identities, not signed attestations.
+
+Only Steam and Heroic needed a local tag change. Preserved outgoing images and rechecked the stopped runtime and absence of active or retained application containers under the maintenance lock at each switch. Gate health passed. No production session or state migration. Digest-bound Moonlight, input recovery and game acceptance remain separate.
+
 ## Reviewed 2026-12-14
 
 Started at `5417b59`. Reconciled Dockerfiles, package roots and exact-lock scripts, application launch and runtime checks, Compose, workflows and open change records. The maintained app images are Steam and Heroic. Lutris is retired. Wine, Proton/UMU, Valve's client and the game library remain user-managed, not pinned image inputs.
