@@ -14,7 +14,18 @@ Started at `f6d1be5`. Reconciled source manifests, Dockerfiles, package roots an
 | Other sources and launchers | Queried recent default-branch commits, release and advisory listings for all GitHub sources in the runtime lock plus GoW and Heroic. The latest Heroic release is still approved beta 3, with matching amd64 asset SHA-256. Steam client, runners and game state remain user-managed. GitLab Simple-Web-Server HEAD remains `187f798d54a9`. Older compositor history, full nested Cargo/CMake advisory applicability, GitLab history and complete development diffs remain unreviewed. |
 | Base and security | Ubuntu 26.04 amd64 `59ece4bf6b7e` and Rust slim-bookworm `bef0c0c8eee5` remain unchanged. Ubuntu lists bubblewrap CVE-2026-87766 as needing a fix. Requests for libva CVE-2026-56438 and Xwayland CVE-2026-109094 timed out. Retain their prior cursors. Trivy 0.77.0 and Actionlint 1.7.12 remain current. |
 
-91 sandbox unit tests, shell syntax, 53 documentation checks, eight strict OpenSpec items, Actionlint and example/deployment Compose validation passed. Runtime build [52228394560](https://github.com/miloszkolber/wolf_build/actions/runs/52228394560), application build [52228394591](https://github.com/miloszkolber/wolf_build/actions/runs/52228394591) and independently dispatched application discovery [52228237945](https://github.com/miloszkolber/wolf_build/actions/runs/52228237945) are still being observed. Deployment and exact published-image verification are pending their terminal results.
+91 sandbox unit tests, shell syntax, 53 documentation checks, eight strict OpenSpec items, Actionlint and example/deployment Compose validation passed. Runtime build [52228394560](https://github.com/miloszkolber/wolf_build/actions/runs/52228394560), application build [52228394591](https://github.com/miloszkolber/wolf_build/actions/runs/52228394591), independently dispatched application discovery [52228237945](https://github.com/miloszkolber/wolf_build/actions/runs/52228237945), and documentation [52229854922](https://github.com/miloszkolber/wolf_build/actions/runs/52229854922) passed. The application closure updates include glibc and expat on both ABIs and Kerberos packages. Neither launcher version changed.
+
+| Image | Immutable tag | Digest |
+| --- | --- | --- |
+| Runtime | `stable-1794ab444498-4b1c8bad1fa1` | `sha256:b90a1c254718a3c39968565ebc61f270d1a3a55510bdb1aaec70fdd471763287` |
+| Steam | `8dda7590367b0f80` | `sha256:9163ae30f62f3017bd6abe21fa830c4e05b0b07489460ae5b3145ac9682cdb96` |
+| Heroic | `a42aacdc173636e3` | `sha256:186c57c02fb0f70a3fce190c74892cfcb0357d120220af8c30f258b1720599cf` |
+| Gate | `09d36300a641` | `sha256:08a59edbb18c5d62f19ffa56b341af893989519c6257ee3ab738ebf48ebd6d62` |
+
+Verified immutable and `latest` equality, runtime and original app manifest identities, labels and installed inventories. App recheck manifests differed only in generation time. Runtime static plugins and isolated Intel VA H.264, HEVC and AV1 passed. Exact app images passed non-root writable home and both graphics/audio ABI payload checks. CI confirmed real offline Heroic startup, headless and nested persistence and 32/64-bit ALSA to isolated Pulse monitors. Trivy 0.77.0 produced SBOMs and reported zero high/critical findings. Provenance checks compared recorded identities, not signed attestations.
+
+Preserved outgoing images and rechecked stopped runtime and absence of active or retained app containers under the maintenance lock before each switch and runtime recreation. Runtime remained unstarted and gate health passed. The lock does not cordon client admission. No production session or state migration. Digest-bound Moonlight, input recovery and game acceptance remain separate.
 
 ## Reviewed 2026-12-21
 
