@@ -118,6 +118,25 @@ class ResolverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             manifest(gstreamer_version="1.24.0")
 
+    def test_discovery_uses_runtime_declared_dispatcher_not_unrelated_latest(self):
+        body = "https://github.com/intel/libvpl/releases/tag/v2.17.0"
+        def release(path):
+            return {
+                "repos/intel/media-driver/releases/latest": {"tag_name": "intel-media-26.3.5"},
+                "repos/intel/vpl-gpu-rt/releases/latest": {"tag_name": "intel-onevpl-26.3.5", "body": body},
+                "repos/intel/libvpl/releases/tags/v2.17.0": {"tag_name": "v2.17.0", "draft": False, "prerelease": False},
+            }[path]
+        with patch.object(resolve, "github_api", side_effect=release):
+            self.assertEqual(resolve.discover_intel()["libvpl"], "v2.17.0")
+        for invalid in ("", body + " https://github.com/intel/libvpl/releases/tag/v2.18.0"):
+            with self.assertRaisesRegex(ValueError, "one dispatcher"):
+                resolve.intel_dispatcher_release({"body": invalid})
+        for invalid in ({"tag_name": "v2.18.0"}, {"tag_name": "v2.17.0", "draft": True},
+                        {"tag_name": "v2.17.0", "prerelease": True}):
+            with patch.object(resolve, "github_api", return_value=invalid):
+                with self.assertRaisesRegex(ValueError, "declared stable"):
+                    resolve.intel_dispatcher_release({"body": body})
+
     def test_wolf_source_tracks_the_release_channel(self):
         with patch.object(resolve, "git_ls_remote", side_effect=AssertionError("the current hold must not query stable")):
             self.assertEqual(resolve.discover_wolf_stable(), "1794ab4444981d4e03f71ab729f3a1d2cafcdf4b")

@@ -215,14 +215,24 @@ def discover_gstreamer_patch(series=GSTREAMER_SERIES):
     return max(eligible,key=lambda tag:tuple(map(int,tag.split("."))))
 
 
+def intel_dispatcher_release(vpl):
+    refs = set(re.findall(r"intel/libvpl/releases/tag/(v\d+\.\d+\.\d+)", vpl.get("body", "")))
+    if len(refs) != 1:
+        raise ValueError("Intel runtime release must identify one dispatcher")
+    ref = refs.pop()
+    release = github_api("repos/" + INTEL_LIBVPL_REPO + "/releases/tags/" + ref)
+    if release.get("tag_name") != ref or release.get("draft") or release.get("prerelease"):
+        raise ValueError("Intel runtime dispatcher must be the declared stable release")
+    return ref
+
+
 def discover_intel():
     media = github_api("repos/" + INTEL_MEDIA_REPO + "/releases/latest")
     vpl = github_api("repos/" + INTEL_VPL_REPO + "/releases/latest")
-    libvpl = github_api("repos/" + INTEL_LIBVPL_REPO + "/releases/latest")
-    if any(item.get("draft") or item.get("prerelease") for item in (media, vpl, libvpl)):
+    if any(item.get("draft") or item.get("prerelease") for item in (media, vpl)):
         raise ValueError("intel media stack latest must be a stable release")
     core = intel_core_version(media.get("tag_name", ""), vpl.get("tag_name", ""))
-    return {"media": media["tag_name"], "vpl": vpl["tag_name"], "libvpl": libvpl["tag_name"], "core": core}
+    return {"media": media["tag_name"], "vpl": vpl["tag_name"], "libvpl": intel_dispatcher_release(vpl), "core": core}
 
 
 def discover_base_digest():
