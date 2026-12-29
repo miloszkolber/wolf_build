@@ -7,7 +7,7 @@ Define how the streaming runtime consumes the shared environment handoff gate. T
 
 ### Requirement: Shared environment-only gate
 
-The deployment example SHALL consume the gate image published by `llama_build` and configure port handoff entirely through environment variables without a gate configuration file or local gate build.
+The deployment example SHALL consume the gate image published by `service_build` and configure port handoff entirely through environment variables without a gate configuration file or local gate build.
 
 #### Scenario: Wolf template configuration
 - **WHEN** the example Compose configuration is rendered using its example environment

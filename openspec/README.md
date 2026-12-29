@@ -11,7 +11,7 @@
 | [maintenance-state.md](maintenance-state.md) | Reviewed cursor of the scheduled dependency review |
 | [config.yaml](config.yaml) | OpenSpec context and rules |
 
-The shared gate is owned by `llama_build`. This repository specifies its consuming interface, not duplicate gate internals or a runtime build dependency. [Acceptance records](acceptance.md) describe full session acceptance separately from automatic checked-image publication. The [session idle and Gamescope change](changes/archive/2026-11-02-session-idle-and-gamescope/proposal.md) records its separate operator acceptance.
+The shared gate is owned by `service_build`. This repository specifies its consuming interface, not duplicate gate internals or a runtime build dependency. [Acceptance records](acceptance.md) describe full session acceptance separately from automatic checked-image publication. The [session idle and Gamescope change](changes/archive/2026-11-02-session-idle-and-gamescope/proposal.md) records its separate operator acceptance.
 
 ## Checks
 

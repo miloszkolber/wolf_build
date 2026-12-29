@@ -5,7 +5,7 @@
 | Deliverable | Owner | Proposed artifact |
 | --- | --- | --- |
 | Intel Wolf runtime | This repository | `ghcr.io/<owner>/wolf_runtime` |
-| Universal gate | `llama_build` | Existing `ghcr.io/miloszkolber/gate` image |
+| Universal gate | `service_build` | Existing `ghcr.io/miloszkolber/gate` image |
 | Deployment example | This repository | `compose/docker-compose.yaml` and `compose/.env.example` |
 | Wolf protocol, compositor and application behavior | Games on Whales upstream | Exact resolved sources, not a maintained application fork |
 | Steam and Heroic images | This repository | Minimal `wolf_steam` and `wolf_heroic` candidates, weekly package/release updates and dependency inventories |

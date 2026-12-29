@@ -1,6 +1,6 @@
 # Deployment example
 
-The shared gate comes from `llama_build`. Compose manages gate and runtime. Wolf launches this repository's Steam and Heroic images separately. Deploy all four from the latest checked publication. `.env` contains only device/group settings.
+The shared gate comes from `service_build`. Compose manages gate and runtime. Wolf launches this repository's Steam and Heroic images separately. Deploy all four from the latest checked publication. `.env` contains only device/group settings.
 
 ## Configure and validate
 

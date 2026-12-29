@@ -1,6 +1,6 @@
 # wolf_build
 
-Intel-focused Wolf streaming runtime and minimal Steam/Heroic application builds, maintained from upstream sources and packages. Heroic starts in Console Mode for GOG-first TV use. Wolf starts on demand through the shared [llama_build gate](https://github.com/miloszkolber/llama_build/tree/master/cmd/gate).
+Intel-focused Wolf streaming runtime and minimal Steam/Heroic application builds, maintained from upstream sources and packages. Heroic starts in Console Mode for GOG-first TV use. Wolf starts on demand through the shared [service_build gate](https://github.com/miloszkolber/service_build/tree/main/gate).
 
 ## Build
 
